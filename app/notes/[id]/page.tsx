@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDb } from "@/lib/db";
+import { CommentForm } from "./comment-form";
 
 type Note = {
   id: number;
@@ -10,6 +11,16 @@ type Note = {
   view_count: number;
   created_at: string;
 };
+
+type Comment = {
+  id: number;
+  note_id: number;
+  author_name: string;
+  body_html: string;
+  created_at: string;
+};
+
+export const dynamic = "force-dynamic";
 
 export default async function NotePage({
   params,
@@ -24,6 +35,10 @@ export default async function NotePage({
 
   if (!note) return notFound();
 
+  const comments = db
+    .prepare("SELECT * FROM comments WHERE note_id = ? ORDER BY id ASC")
+    .all(id) as Comment[];
+
   return (
     <div className="space-y-4">
       <Link href="/" className="text-sm text-zinc-500 hover:underline">
@@ -36,6 +51,24 @@ export default async function NotePage({
           Created {note.created_at} · {note.view_count} views
         </footer>
       </article>
+
+      <section className="space-y-3">
+        <h2 className="font-semibold">Comments ({comments.length})</h2>
+        {comments.map((c) => (
+          <div
+            key={c.id}
+            className="rounded border border-zinc-200 bg-white p-4"
+          >
+            <div className="text-sm font-medium">{c.author_name}</div>
+            <div
+              className="text-sm text-zinc-700 mt-1"
+              dangerouslySetInnerHTML={{ __html: c.body_html }}
+            />
+            <div className="text-xs text-zinc-400 mt-2">{c.created_at}</div>
+          </div>
+        ))}
+        <CommentForm noteId={note.id} />
+      </section>
     </div>
   );
 }
